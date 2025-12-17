@@ -29,8 +29,10 @@ bool ia_a_les_blancs=false; // apres demande pr savoir quelle couleur joue l'IA:
 int nb_coup_jouees=0; int Depth=4; //profondeur de recherche de l'IA
 //int coeffs_ia[10]={21, 10, 72, 88, 23, 38, 80}; // les gens choisies pour l'IA
 int coeffs_ia[10]={18 ,43, 89, 93 ,6 ,2 ,40};
-int echantillon=1000;
+int echantillon=100;
+
 clock_t debut=clock();
+double plus_grand_temps_minimax= (double)(clock() -debut)/ CLOCKS_PER_SEC;; // explicite, mesure performance, sera très petit au debut normalement
 
     for (int nb_parties=0; nb_parties<echantillon; nb_parties++){
         nb_coup_jouees=0;
@@ -42,10 +44,17 @@ clock_t debut=clock();
             if (peut_jouer_bitboard(plateau,tour)) { // sinon on lui passe le tour
                 //printf("peut jopue\n");
                 if ((ia_a_les_blancs && tour) || (!ia_a_les_blancs && !tour)){ // c'est un NXOR mais flemme d'opti
-                    if (nb_coup_jouees>50) Depth=10;// profondeur max il calcule tout jusqu'au bout
-                    else if (nb_coup_jouees>45) Depth= 8; // augmente la profondeur en fin de partie
-                    else if (nb_coup_jouees>34) Depth= 6; 
+                    if (nb_coup_jouees>=45) Depth=20;// profondeur max il calcule tout jusqu'au bout
+                    else if (nb_coup_jouees>30) Depth= 1; // augmente la profondeur en fin de partie
+                    else if (nb_coup_jouees>15) Depth= 1; 
+                    
+                    //Calcul du temps maximum de reponse de l'IA
+                    clock_t avant_minimax=clock();
                     minimax_bitboard_ia(Depth,&p,-INF-10,INF+10,tour,coeffs_ia,plateau); // test en profoneur 1 pour evaluer fonction evaluation
+                    clock_t apres_minimax=clock();
+                    double temps_minimax = (double)(apres_minimax -avant_minimax)/ CLOCKS_PER_SEC;
+                    if (temps_minimax > plus_grand_temps_minimax) {plus_grand_temps_minimax= temps_minimax;printf("Plus long temps d'execution actuel : %f s pour nb_coups %d\n", plus_grand_temps_minimax,nb_coup_jouees);}
+
                     //ordi_random_bitboard(&p,tour,plateau); 
                 }
                 else{ // JOUEUR 2
@@ -69,6 +78,7 @@ clock_t debut=clock();
     clock_t fin=clock();
     //---Fin des tests, affichage du gagnant
     double temps_ecoule = (double)(fin -debut)/ CLOCKS_PER_SEC;
+    printf("Plus long temps d'execution : %f secondes\n", plus_grand_temps_minimax);
     printf("Temps execution : %f secondes\n", temps_ecoule);
     printf("Victoires IA: %d / %d draw: %d \n ",victoires_IA,echantillon,egalites);
     printf("winrate IA: %d %% ; taux_draw=%d %%\n", victoires_IA/(echantillon/100),egalites/(echantillon/100) );
@@ -94,5 +104,25 @@ Temps execution : 18.449000 secondes
 Victoires IA: 95003 / 100000 draw: 965 
  winrate IA: 95 % ; taux_draw=0 %
 profondeur:1, nombre de parties: 100000
+
+*/
+
+/* TEST RAPIDITE IA: mise a profondeur 9 toute la partie
+Plus long temps d'execution actuel : 1.008000 s pour nb_coups 12
+Plus long temps d'execution actuel : 1.159000 s pour nb_coups 18
+Plus long temps d'execution actuel : 1.269000 s pour nb_coups 20
+Plus long temps d'execution actuel : 7.300000 s pour nb_coups 22
+Plus long temps d'execution actuel : 8.130000 s pour nb_coups 15
+Plus long temps d'execution : 8.130000 secondes
+Temps execution : 134.181000 secondes
+Victoires IA: 10 / 10 draw: 0
+
+-> On voit que vers les 15-20 premiers coups jouees, il faut mette une profondeur plus basse que pour le reste
+
+Echantillon de 100 tests, test de jusqu'à combien de coups on peut calculer en fin de partie:
+On voit aussi que sur un test; si nb_coups_jouees >= 45 il joue en moins de 15s 
+Attention toutefois, il est possible que ces resutats soient fausses par le fait qu'on joue contre random qui ne joue pas bien et se laisse peu d'options donc moins de coup à calculer
+
+! Par contre pour nb_coups_jouees=42, Pas le temps de tout calculer; il a pris 23s sur un test
 
 */
